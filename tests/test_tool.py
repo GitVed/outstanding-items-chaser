@@ -192,6 +192,21 @@ def test_project_summary():
     assert elm["check_date"][0]["id"] == "OI-032"  # due before it was requested
 
 
+def test_next_steps():
+    """The blocker map says what to do next about each late item."""
+    items, contacts, settings = load()
+    expected = {
+        "OI-001": "Escalate and copy Renee Okafor",
+        "OI-002": "Ask for a delivery date",
+        "OI-003": "Send a friendly reminder",
+        "OI-011": "Escalate, but there's nobody to copy",
+        "OI-019": "No email on file, so add one or phone",
+        "OI-027": "Wait, next reminder December 30, 2026",
+    }
+    for item_id in expected:
+        assert rules.next_step(find(items, item_id), contacts, settings) == expected[item_id]
+
+
 def test_summary_checker():
     items, contacts, settings = load()
     elm = rules.project_summary(items, settings, "Project Elm")

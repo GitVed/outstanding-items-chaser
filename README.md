@@ -29,7 +29,7 @@ Click **Use the sample file**, or upload `data/sample_data.xlsx`.
 2. **Needs you** lists missing or wrong details. You can fix each one there.
 3. **Emails** writes one email per person. Edit it, then approve or skip it.
 4. **Read a reply** suggests updates from a reply you paste in. You choose which to apply.
-5. **Weekly summary** shows what a project is stuck on and who to chase first. AI turns that into a short update to share.
+5. **Weekly summary** starts with a blocker map: who is late, what to do next about it, and what's stuck because of it. Red dots need escalating. It also lists who to chase first, and AI turns it all into a short update to share. The map uses only the Excel file and plain rules, with no AI.
 6. **How good is the AI?** shows the test results.
 
 **Save updated Excel file** keeps the original layout and adds an activity log.
@@ -61,7 +61,7 @@ The tricky cases:
 - **No email address (Felix Arsenault):** the email can't be approved until someone adds one.
 - **Due before it was requested (OI-032):** counted as overdue, but left out of emails until someone checks the date.
 - **No due date (OI-020):** flagged, with no email.
-- **Four late items hold up one thing (Project Alder's site plan resubmission):** the weekly summary puts this first. It isn't easy to see in the list.
+- **Four late items hold up one thing (Project Alder's site plan resubmission):** the blocker map in the weekly summary puts this first. It isn't easy to see in the list.
 
 ## Tests
 

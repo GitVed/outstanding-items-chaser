@@ -1,6 +1,7 @@
 """Outstanding Items Chaser: the screens. Start with: streamlit run app.py"""
 
 from email.message import EmailMessage
+from html import escape
 from pathlib import Path
 
 import streamlit as st
@@ -19,10 +20,26 @@ STAGE_COLOURS = {
     rules.CHECK: ("#E8EBEA", "#4A5552"),
 }
 
+DOT_COLOURS = {
+    rules.FRIENDLY: "#2E8B6B",
+    rules.FIRM: "#E09A12",
+    rules.ESCALATE: "#C8372D",
+    rules.WAIT: "#9AA5A1",
+    rules.CHECK: "#9AA5A1",
+}
+
 st.set_page_config(page_title="Outstanding Items Chaser", page_icon="📋", layout="wide")
 st.html("""<style>
 .block-container {padding-top: 2.6rem; max-width: 1250px;}
 .tag {padding: 2px 10px; border-radius: 10px; font-size: 0.82rem; font-weight: 600; white-space: nowrap;}
+.map-group {display: flex; align-items: stretch; margin-bottom: 8px;}
+.map-people {flex: 1; display: flex; flex-direction: column; justify-content: center; border-right: 3px solid #1F5C4D; padding-right: 14px;}
+.map-row {display: flex; align-items: center; padding: 3px 0; font-size: 0.92rem;}
+.map-who {width: 46%;}
+.map-arrow {color: #1F5C4D; padding: 0 12px; align-self: center; font-weight: 700;}
+.map-blocked {width: 27%; align-self: center; background: #F3F6F4; border: 1px solid #C9D3CE; border-radius: 8px; padding: 6px 14px;}
+.dot {display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px;}
+.grey {color: #5B6763;}
 [data-testid="stMetric"] {background: #F3F6F4; border-radius: 8px; padding: 10px 16px;}
 </style>""")
 
@@ -604,10 +621,43 @@ with reply_tab:
 
 # ---------- Tab 5: weekly summary ----------
 
+def dot(stage):
+    return "<span class='dot' style='background:" + DOT_COLOURS[stage] + "'></span>"
+
+
+def blocker_map(summary):
+    """Draw who is late, what to do next, and what they're holding up. No AI is used here."""
+    # The thing with the most late items goes first.
+    most_first = sorted(summary["held_up"], key=lambda name: len(summary["held_up"][name]), reverse=True)
+    html = ""
+    for name in most_first:
+        late_items = summary["held_up"][name]
+        html += "<div class='map-group'><div class='map-people'>"
+        for item in late_items:
+            late = item["id"] + ", " + plural(rules.days_overdue(item, settings), "day") + " late"
+            html += "<div class='map-row'><div class='map-who'>" + dot(rules.get_stage(item, settings))
+            html += "<b>" + escape(item["person"]) + "</b> <span class='grey'>" + escape(late) + "</span></div>"
+            html += "<div>" + escape(rules.next_step(item, contacts, settings)) + "</div></div>"
+        html += "</div><div class='map-arrow'>&#10140;</div>"
+        html += "<div class='map-blocked'><b>" + escape(name) + "</b><br><span class='grey'>waiting on "
+        html += plural(len(late_items), "late item") + "</span></div></div>"
+    return html
+
+
 with summary_tab:
     st.write("See what each project is stuck on and who to chase first. Then AI turns it into an update you can share.")
     project = st.selectbox("Project", rules.project_names(items))
     summary = rules.project_summary(items, settings, project)
+
+    st.markdown("**Blocker map** :gray[(who is late, what to do next, and what's stuck because of it)]")
+    if len(summary["held_up"]) == 0:
+        st.write("No late items are holding anything up.")
+    else:
+        st.html(blocker_map(summary))
+        legend = ""
+        for stage in [rules.ESCALATE, rules.FIRM, rules.FRIENDLY, rules.WAIT]:
+            legend += dot(stage) + stage + " &nbsp;&nbsp; "
+        st.html("<span class='grey'>" + legend + "</span>")
 
     left, right = st.columns(2, gap="large")
     with left:
@@ -616,17 +666,6 @@ with summary_tab:
             st.write("Nobody right now.")
         for item in summary["chase_first"]:
             st.write("**" + item["person"] + "**: " + item["item"] + " (" + item["id"] + "), " + plural(rules.days_overdue(item, settings), "day") + " late")
-        st.markdown("**What's being held up**")
-        if len(summary["held_up"]) == 0:
-            st.write("Nothing.")
-        most_first = sorted(summary["held_up"], key=lambda name: len(summary["held_up"][name]), reverse=True)
-        held_up_text = ""
-        for name in most_first:
-            people_late = []
-            for item in summary["held_up"][name]:
-                people_late.append(item["person"] + " (" + item["id"] + ")")
-            held_up_text += "- **" + name + "**: " + plural(len(people_late), "late item") + " :gray[" + ", ".join(people_late) + "]\n"
-        st.markdown(held_up_text)
 
     with right:
         summary_key = str(ai.summary_facts(summary, settings))

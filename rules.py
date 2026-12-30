@@ -1,6 +1,6 @@
 """The reminder rules. No AI in this file: dates and stages must be exact."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from io import BytesIO
 
 import openpyxl
@@ -305,6 +305,26 @@ def project_summary(items, settings, project):
         if get_stage(item, settings) in STAGE_RANK and len(summary["chase_first"]) < 3:
             summary["chase_first"].append(item)
     return summary
+
+
+def next_step(item, contacts, settings):
+    """Say in a few words what to do next about one late item. Used by the blocker map."""
+    stage = get_stage(item, settings)
+    contact = contacts.get(item["person"], {})
+    if stage == WAIT:
+        remind_on = item["last_reminder"] + timedelta(days=settings["days_between"])
+        return "Wait, next reminder " + nice_date(remind_on)
+    if stage == CHECK:
+        return "Check the last reminder date"
+    if not (item["email"] or contact.get("email")):
+        return "No email on file, so add one or phone"
+    if stage == ESCALATE:
+        if contact.get("escalation_email"):
+            return "Escalate and copy " + contact["escalation_name"]
+        return "Escalate, but there's nobody to copy"
+    if stage == FIRM:
+        return "Ask for a delivery date"
+    return "Send a friendly reminder"
 
 
 # ---------- Things a person has to sort out ----------
